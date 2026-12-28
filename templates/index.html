@@ -3,139 +3,629 @@
 {% set active = "home" %}
 
 {% block content %}
-  <!-- Hero -->
-  <section class="hero">
-    <div class="container">
-      <div class="row align-items-center g-4">
-        <div class="col-lg-7 text-center text-lg-start">
-          <span class="badge bg-secondary-subtle text-light-emphasis mb-2">
-            <i class="bi bi-stars me-1"></i> New
-          </span>
-          <h1 class="display-5 fw-bold mb-3">AR Virtual Fitting Room</h1>
-          <p class="lead text-secondary mb-4">
-            Try outfits live with your webcam or upload a photo. Smart body tracking aligns garments automatically—fast, private, and fun.
-          </p>
-          <div class="d-flex gap-2 flex-wrap justify-content-center justify-content-lg-start">
-            <a class="btn btn-accent btn-lg" href="{{ url_for('men') }}">
-              <i class="bi bi-boxes me-1"></i> Browse Men
-            </a>
-            <a class="btn btn-outline-light btn-lg" href="{{ url_for('women') }}">
-              <i class="bi bi-bag-heart me-1"></i> Browse Women
-            </a>
-            <a class="btn btn-outline-light btn-lg" href="{{ url_for('upload_page') }}">
-              <i class="bi bi-cloud-upload me-1"></i> Upload Photo
-            </a>
-          </div>
-          <div class="mt-3 small text-secondary">
-            login or create an account to access the AR Virtual Fitting Room
-          </div>
+<style>
+  /* Dashboard / Home Aesthetics - Electric Sapphire & Neon Cyan */
+  .hero-section {
+    position: relative;
+    padding: 5.5rem 0 4.5rem;
+    overflow: hidden;
+  }
+
+  .hero-ambient-glow {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(85px);
+    z-index: 0;
+  }
+
+  .glow-sapphire {
+    top: -120px;
+    right: 5%;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%);
+  }
+
+  .glow-cyan {
+    bottom: -90px;
+    left: -60px;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.22) 0%, transparent 70%);
+  }
+
+  .glow-indigo {
+    top: 40%;
+    left: 45%;
+    width: 380px;
+    height: 380px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, transparent 70%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+  }
+
+  .eyebrow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #CFFAFE;
+    letter-spacing: 0.4px;
+    margin-bottom: 1.25rem;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.15);
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2.5rem, 5vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    color: #F8FAFC;
+    margin-bottom: 1.25rem;
+  }
+
+  .hero-title .gradient-word {
+    background: linear-gradient(135deg, #22D3EE 0%, #38BDF8 35%, #60A5FA 70%, #A855F7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-lead {
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: #94A3B8;
+    max-width: 580px;
+    margin-bottom: 2rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn-hero-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #06B6D4 0%, #2563EB 60%, #1D4ED8 100%);
+    color: #FFFFFF;
+    text-decoration: none;
+    border: none;
+    box-shadow: 0 8px 24px -4px rgba(6, 182, 212, 0.45);
+    transition: all 0.25s ease;
+  }
+
+  .btn-hero-primary:hover {
+    background: linear-gradient(135deg, #22D3EE 0%, #3B82F6 60%, #2563EB 100%);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -4px rgba(6, 182, 212, 0.6);
+  }
+
+  .btn-hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #F8FAFC;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s ease;
+  }
+
+  .btn-hero-secondary:hover {
+    background: rgba(6, 182, 212, 0.15);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+  }
+
+  /* Hero visual interactive showcase */
+  .hero-preview-frame {
+    position: relative;
+    border-radius: 20px;
+    padding: 10px;
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.2), rgba(37, 99, 235, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px -5px rgba(37, 99, 235, 0.25);
+  }
+
+  .hero-preview-inner {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    background: #0B1120;
+  }
+
+  .hero-preview-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .hero-preview-frame:hover .hero-preview-inner img {
+    transform: scale(1.03);
+  }
+
+  .preview-floating-tag {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(11, 17, 32, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 30px;
+    padding: 7px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #F8FAFC;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+
+  .preview-indicator-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22D3EE;
+    box-shadow: 0 0 10px #22D3EE;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.9); }
+  }
+
+  /* Feature cards with tech-fashion accents */
+  .features-section {
+    padding: 3rem 0 4rem;
+  }
+
+  .feature-box {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.15);
+    border-radius: 18px;
+    padding: 28px 24px;
+    height: 100%;
+    backdrop-filter: blur(14px);
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feature-box:hover {
+    border-color: rgba(56, 189, 248, 0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px -8px rgba(0, 0, 0, 0.65), 0 0 24px -4px rgba(6, 182, 212, 0.25);
+  }
+
+  .feature-icon-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    margin-bottom: 20px;
+  }
+
+  .feature-icon-cyan {
+    background: rgba(6, 182, 212, 0.16);
+    color: #22D3EE;
+    border: 1px solid rgba(6, 182, 212, 0.35);
+  }
+
+  .feature-icon-sapphire {
+    background: rgba(37, 99, 235, 0.16);
+    color: #60A5FA;
+    border: 1px solid rgba(37, 99, 235, 0.35);
+  }
+
+  .feature-icon-indigo {
+    background: rgba(99, 102, 241, 0.16);
+    color: #A5B4FC;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+  }
+
+  .feature-box h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-bottom: 8px;
+  }
+
+  .feature-box p {
+    color: #94A3B8;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* Quick Start Gallery Cards */
+  .category-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border-radius: 18px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.15);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .category-card:hover {
+    color: inherit;
+    transform: translateY(-5px);
+    border-color: rgba(56, 189, 248, 0.45);
+    box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7), 0 0 20px rgba(6, 182, 212, 0.25);
+  }
+
+  .category-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/4.5;
+    overflow: hidden;
+    background: #0B1120;
+  }
+
+  .category-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .category-card:hover .category-media img {
+    transform: scale(1.05);
+  }
+
+  .category-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(7, 11, 22, 0.92) 100%);
+    pointer-events: none;
+  }
+
+  .category-info {
+    padding: 18px 20px;
+    background: rgba(15, 23, 42, 0.92);
+  }
+
+  .category-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .category-title i {
+    font-size: 0.9rem;
+    color: #94A3B8;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .category-card:hover .category-title i {
+    transform: translateX(3px);
+    color: #22D3EE;
+  }
+
+  .pill-tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    font-size: 0.75rem;
+    color: #CFFAFE;
+    font-weight: 500;
+  }
+
+  .btn-play-pulse {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(6, 182, 212, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px rgba(6, 182, 212, 0.7), inset 0 0 12px rgba(255, 255, 255, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .category-card:hover .btn-play-pulse {
+    transform: scale(1.15);
+    background: rgba(34, 211, 238, 0.98);
+    box-shadow: 0 0 40px rgba(34, 211, 238, 0.9), inset 0 0 16px rgba(255, 255, 255, 0.6);
+  }
+</style>
+
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="hero-ambient-glow glow-sapphire"></div>
+  <div class="hero-ambient-glow glow-cyan"></div>
+  <div class="hero-ambient-glow glow-indigo"></div>
+
+  <div class="container hero-content">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7 text-center text-lg-start">
+        <div class="eyebrow-chip">
+          <i class="bi bi-stars" style="color: #22D3EE;"></i>
+          <span>Next-Gen Augmented Reality Fitting</span>
         </div>
-        <div class="col-lg-5">
-          <div class="vf-card p-3">
-            <img class="vf-img" src="https://robosize.com/blog/wp-content/uploads/2022/10/3.jpg"
+        
+        <h1 class="hero-title">
+          Experience High Fashion, <br class="d-none d-md-block">
+          <span class="gradient-word">Virtually Tailored.</span>
+        </h1>
+        
+        <p class="hero-lead">
+          Try garments instantly with your live webcam mirror or upload your photo for realistic upper-body drape &amp; sizing alignment in real-time.
+        </p>
+
+        <div class="hero-actions justify-content-center justify-content-lg-start mb-3">
+          <a class="btn-hero-primary" href="{{ url_for('men') }}">
+            <i class="bi bi-gender-male"></i>
+            <span>Browse Men's</span>
+          </a>
+          <a class="btn-hero-secondary" href="{{ url_for('women') }}">
+            <i class="bi bi-gender-female" style="color: #38BDF8;"></i>
+            <span>Browse Women's</span>
+          </a>
+          <a class="btn-hero-secondary" href="{{ url_for('upload_page') }}">
+            <i class="bi bi-cloud-arrow-up" style="color: #22D3EE;"></i>
+            <span>Upload Photo</span>
+          </a>
+        </div>
+        
+        <div class="small mt-3" style="color: #94A3B8;">
+          <i class="bi bi-shield-check text-info me-1"></i> Private, browser-native pose tracking powered by MediaPipe &amp; OpenCV
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-preview-frame">
+          <div class="hero-preview-inner">
+            <img src="https://robosize.com/blog/wp-content/uploads/2022/10/3.jpg"
                  alt="Virtual fitting room preview">
+            <div class="preview-floating-tag">
+              <span class="preview-indicator-dot"></span>
+              <span>Live Body-Tracking Active</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Feature highlights -->
-  <section class="py-5">
-    <div class="container">
-      <div class="row g-4">
-        <div class="col-md-4">
-          <div class="vf-card h-100 p-4">
-            <div class="d-flex align-items-center mb-2">
-              <i class="bi bi-camera-video fs-3 me-2"></i>
-              <h3 class="h5 m-0">Live Try-On</h3>
-            </div>
-            <p class="text-secondary mb-0">Use your webcam to preview outfits in real time with motion tracking.</p>
+<!-- Feature Highlights -->
+<section class="features-section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="feature-box">
+          <div class="feature-icon-wrap feature-icon-cyan">
+            <i class="bi bi-camera-video"></i>
           </div>
+          <h3>Live Web-Mirror Try-On</h3>
+          <p>Stream your webcam for real-time upper garment overlay with reactive shoulder &amp; torso movement tracking.</p>
         </div>
-        <div class="col-md-4">
-          <div class="vf-card h-100 p-4">
-            <div class="d-flex align-items-center mb-2">
-              <i class="bi bi-magic fs-3 me-2"></i>
-              <h3 class="h5 m-0">Auto Fit &amp; Align</h3>
-            </div>
-            <p class="text-secondary mb-0">MediaPipe Pose + Hands helps fit garments to your silhouette automatically.</p>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-box">
+          <div class="feature-icon-wrap feature-icon-sapphire">
+            <i class="bi bi-magic"></i>
           </div>
+          <h3>Auto Proportional Fit</h3>
+          <p>MediaPipe landmark alignment calculates your shoulder span to proportionally drape garments across sizes XS to XL.</p>
         </div>
-        <div class="col-md-4">
-          <div class="vf-card h-100 p-4">
-            <div class="d-flex align-items-center mb-2">
-              <i class="bi bi-shield-lock fs-3 me-2"></i>
-              <h3 class="h5 m-0">Private by Design</h3>
-            </div>
-            <p class="text-secondary mb-0">Everything runs locally in your browser. Photos never leave your device.</p>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-box">
+          <div class="feature-icon-wrap feature-icon-indigo">
+            <i class="bi bi-shield-lock"></i>
           </div>
+          <h3>Private by Design</h3>
+          <p>Video tracking executes locally in your browser session. Your camera feed stays secure on your personal device.</p>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Quick categories -->
-  <section class="pb-5">
-    <div class="container">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="h4 mb-0">Quick Start</h2>
-        <a href="{{ url_for('upload_page') }}" class="link-light text-decoration-none">
-          Upload a photo <i class="bi bi-arrow-right-short"></i>
+<!-- Quick Collections Showcase -->
+<section class="pb-5">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+      <div>
+        <h2 class="h3 fw-bold mb-1" style="color: #F8FAFC;">Wardrobe Collections</h2>
+        <div class="small" style="color: #94A3B8;">Explore curated apparel ready for instantaneous AR try-on.</div>
+      </div>
+      <a href="{{ url_for('upload_page') }}" class="btn-hero-secondary py-2 px-3 small">
+        <span>Custom Photo Try-On</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="row g-4">
+      <!-- Men Wear Card -->
+      <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('men') }}" class="category-card h-100">
+          <div class="category-media">
+            <img src="https://images.unsplash.com/photo-1516826957135-700dedea698c?q=80&w=1200&auto=format&fit=crop" alt="Men's Wardrobe">
+            <div class="category-overlay"></div>
+          </div>
+          <div class="category-info">
+            <div class="category-title">
+              <span>Men's Collection</span>
+              <i class="bi bi-arrow-right"></i>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <span class="pill-tag">T-Shirts</span>
+              <span class="pill-tag">Jackets</span>
+              <span class="pill-tag" style="color: #22D3EE;">Live Fit</span>
+            </div>
+          </div>
         </a>
       </div>
-      <div class="row g-4">
-        <div class="col-sm-6 col-lg-3">
-          <a href="{{ url_for('men') }}" class="text-decoration-none text-light">
-            <div class="vf-card p-3 h-100">
-              <img class="vf-img" src="https://images.unsplash.com/photo-1516826957135-700dedea698c?q=80&w=1200&auto=format&fit=crop" alt="Men wear">
-              <div class="pt-3">
-                <div class="fw-bold">Men Wear</div>
-                <span class="vf-tag">T-Shirts</span>
-                <span class="vf-tag ms-1">Jackets</span>
-              </div>
+
+      <!-- Women Wear Card -->
+      <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('women') }}" class="category-card h-100">
+          <div class="category-media">
+            <img src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1200&auto=format&fit=crop" alt="Women's Wardrobe">
+            <div class="category-overlay"></div>
+          </div>
+          <div class="category-info">
+            <div class="category-title">
+              <span>Women's Collection</span>
+              <i class="bi bi-arrow-right"></i>
             </div>
-          </a>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <a href="{{ url_for('women') }}" class="text-decoration-none text-light">
-            <div class="vf-card p-3 h-100">
-              <img class="vf-img" src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1200&auto=format&fit=crop" alt="Women wear">
-              <div class="pt-3">
-                <div class="fw-bold">Women Wear</div>
-                <span class="vf-tag">Dresses</span>
-                <span class="vf-tag ms-1">Tops</span>
-              </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <span class="pill-tag">Dresses</span>
+              <span class="pill-tag">Tops</span>
+              <span class="pill-tag" style="color: #60A5FA;">Trending</span>
             </div>
-          </a>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <a href="{{ url_for('upload_page') }}" class="text-decoration-none text-light">
-            <div class="vf-card p-3 h-100">
-              <img class="vf-img" src="https://images.unsplash.com/photo-1519340241574-2cec6aef0c01?q=80&w=1200&auto=format&fit=crop" alt="Upload photo">
-              <div class="pt-3">
-                <div class="fw-bold">Upload Photo</div>
-                <span class="vf-tag">PNG/JPG</span>
-                <span class="vf-tag ms-1">Instant fit</span>
-              </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Upload Photo Card -->
+      <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('upload_page') }}" class="category-card h-100">
+          <div class="category-media">
+            <img src="https://images.unsplash.com/photo-1519340241574-2cec6aef0c01?q=80&w=1200&auto=format&fit=crop" alt="Photo Upload Try-On">
+            <div class="category-overlay"></div>
+          </div>
+          <div class="category-info">
+            <div class="category-title">
+              <span>Photo Try-On</span>
+              <i class="bi bi-arrow-right"></i>
             </div>
-          </a>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-          <a href="{{ url_for('static', filename='videos/demo.mp4.mp4') }}"
-   target="_blank"
-   class="text-decoration-none text-light">
-            <div class="vf-card p-3 h-100">
-              <img class="vf-img" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1200&auto=format&fit=crop" alt="How it works">
-              <div class="pt-3">
-                <div class="fw-bold">How it Works</div>
-                <span class="vf-tag">3 steps</span>
-                <span class="vf-tag ms-1">1–2 min</span>
-              </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <span class="pill-tag">Drag &amp; Drop</span>
+              <span class="pill-tag" style="color: #22D3EE;">Instant Overlay</span>
             </div>
-          </a>
+          </div>
+        </a>
+      </div>
+
+      <!-- How It Works Video Card -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="category-card h-100" role="button" data-bs-toggle="modal" data-bs-target="#howItWorksModal" style="cursor: pointer;" id="howItWorksCard">
+          <div class="category-media">
+            <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1200&auto=format&fit=crop" alt="How it works video demonstration">
+            <div class="category-overlay d-flex align-items-center justify-content-center">
+              <span class="btn-play-pulse">
+                <i class="bi bi-play-fill text-white" style="font-size: 2.2rem; margin-left: 3px;"></i>
+              </span>
+            </div>
+          </div>
+          <div class="category-info">
+            <div class="category-title">
+              <span>How It Works</span>
+              <i class="bi bi-play-circle-fill" style="color: #22D3EE;"></i>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <span class="pill-tag">Video Guide</span>
+              <span class="pill-tag" style="color: #22D3EE;">2.5 Min HD Demo</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
+
+<!-- How It Works Video Modal with Full HTML5 Controls -->
+<div class="modal fade" id="howItWorksModal" tabindex="-1" aria-labelledby="howItWorksModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content" style="background: rgba(11, 17, 32, 0.98); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.8), 0 0 40px rgba(6, 182, 212, 0.2); backdrop-filter: blur(20px);">
+      <div class="modal-header border-bottom border-secondary" style="border-color: rgba(255, 255, 255, 0.1) !important; padding: 1.25rem 1.5rem;">
+        <div class="d-flex align-items-center gap-2">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(6, 182, 212, 0.2); color: #22D3EE; border: 1px solid rgba(6, 182, 212, 0.4);">
+            <i class="bi bi-play-circle-fill fs-5"></i>
+          </span>
+          <div>
+            <h5 class="modal-title fw-bold text-white mb-0" id="howItWorksModalLabel">Virtual Fitting Room — Project Demonstration</h5>
+            <small class="text-secondary">Complete Workflow: Registration, Collections, Live Mirror, Hand Gestures, Photo Try-On, Cart &amp; Orders</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="closeHowItWorksBtn"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4">
+        <div class="ratio ratio-16x9 rounded-3 overflow-hidden" style="background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.08);">
+          <video id="howItWorksPlayer" controls playsinline preload="auto" class="w-100 h-100" style="object-fit: contain;">
+            <source src="{{ url_for('static', filename='videos/demo.mp4') }}" type="video/mp4">
+            <source src="{{ url_for('static', filename='videos/demo.mp4.mp4') }}" type="video/mp4">
+            <source src="{{ url_for('static', filename='vedio.mp4') }}" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      </div>
+      <div class="modal-footer border-top d-flex justify-content-between align-items-center" style="border-color: rgba(255, 255, 255, 0.1) !important; padding: 1rem 1.5rem;">
+        <div class="d-flex gap-2 align-items-center small text-secondary flex-wrap">
+          <span class="badge" style="background: rgba(6, 182, 212, 0.15); color: #22D3EE; border: 1px solid rgba(6, 182, 212, 0.3); padding: 6px 12px;">1080p Full HD</span>
+          <span class="badge" style="background: rgba(37, 99, 235, 0.15); color: #60A5FA; border: 1px solid rgba(37, 99, 235, 0.3); padding: 6px 12px;">2:35 Duration</span>
+          <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 6px 12px;">Full Controls (Play, Volume, Fullscreen)</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('static', filename='videos/demo.mp4') }}" target="_blank" class="btn btn-sm btn-outline-light px-3" style="border-radius: 10px;">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Open Direct Video File
+          </a>
+          <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal" style="border-radius: 10px;">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('howItWorksModal');
+    const player = document.getElementById('howItWorksPlayer');
+    if (modalEl && player) {
+      modalEl.addEventListener('shown.bs.modal', function () {
+        player.play().catch(function(e) {
+          console.log('Autoplay prevented by browser:', e);
+        });
+      });
+      modalEl.addEventListener('hidden.bs.modal', function () {
+        player.pause();
+      });
+    }
+  });
+</script>
 {% endblock %}

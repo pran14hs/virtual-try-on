@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% set title = "My Wishlist" %}
+{% set active = "wishlist" %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 1000px;">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+      <div>
+        <h2 class="h3 mb-1 fw-bold">
+          <i class="bi bi-heart text-danger me-2"></i>My Wishlist
+        </h2>
+        <div class="text-secondary small">
+          Review your saved items and move them to cart.
+        </div>
+      </div>
+      <a href="{{ url_for('men') }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Continue Shopping
+      </a>
+    </div>
+
+    <div id="wishlistAlert" class="alert d-none mb-3" role="alert"></div>
+
+    {% if not wishlist_items or wishlist_items|length == 0 %}
+    <!-- Empty Wishlist State -->
+    <div class="vf-card p-5 text-center my-4">
+      <div class="mb-3 text-secondary">
+        <i class="bi bi-heart-break fs-1 opacity-75"></i>
+      </div>
+      <h3 class="h5 fw-bold">Your wishlist is currently empty</h3>
+      <p class="text-secondary mb-4">
+        Browse items and click the heart icon to save them here!
+      </p>
+      <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <a class="btn btn-accent" href="{{ url_for('men') }}">
+          <i class="bi bi-gender-male me-1"></i> Men's Collection
+        </a>
+        <a class="btn btn-outline-light" href="{{ url_for('women') }}">
+          <i class="bi bi-gender-female me-1"></i> Women's Collection
+        </a>
+      </div>
+    </div>
+    {% else %}
+
+    <div class="row g-4">
+      <div class="col-12">
+        <div class="d-flex flex-column gap-3" id="wishlistItemsList">
+          {% for item in wishlist_items %}
+          <div class="vf-card p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3"
+            id="wishlist-item-{{ item.id }}">
+
+            <div class="d-flex align-items-center gap-3">
+              <div style="width: 84px; height: 84px; min-width: 84px;"
+                class="bg-black bg-opacity-40 rounded-3 p-1 d-flex align-items-center justify-content-center">
+                {% if item.category == 'women' %}
+                <img src="{{ url_for('static', filename='women/' + item.garment_image) }}" alt="{{ item.garment_name }}"
+                  class="img-fluid" style="max-height: 76px; object-fit: contain;">
+                {% else %}
+                <img src="{{ url_for('static', filename='shirts/' + item.garment_image) }}"
+                  alt="{{ item.garment_name }}" class="img-fluid" style="max-height: 76px; object-fit: contain;">
+                {% endif %}
+              </div>
+
+              <div>
+                <h5 class="h6 mb-1 fw-bold text-white">{{ item.garment_name }}</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="badge bg-dark border border-secondary text-capitalize" style="font-size: 0.75rem;">{{
+                    item.category }}</span>
+                </div>
+                <div class="fw-semibold text-accent">₹{{ "%.0f"|format(item.price) }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-column align-items-end gap-2 justify-content-end w-100 w-sm-auto border-top border-sm-0 pt-2 pt-sm-0"
+              style="border-color: rgba(255,255,255,0.1) !important;">
+              <div class="d-flex gap-2 align-items-center">
+                  <select class="form-select form-select-sm bg-dark border-secondary text-white" id="size-{{ item.id }}" style="width: auto;">
+                    <option value="" disabled selected>Select Size</option>
+                    <option value="XS">XS</option>
+                    <option value="S">S</option>
+                    <option value="M">M</option>
+                    <option value="L">L</option>
+                    <option value="XL">XL</option>
+                    <option value="XXL">XXL</option>
+                    <option value="XXXL">XXXL</option>
+                  </select>
+                  <button type="button" class="btn btn-accent btn-sm"
+                    onclick="moveToCart({{ item.id }}, {{ item.garment_id }}, '{{ item.category }}', this)">
+                    <i class="bi bi-cart-plus me-1"></i> Move to Cart
+                  </button>
+              </div>
+              <div class="d-flex gap-2 align-items-center mt-1">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeWishlistItem({{ item.id }})">
+                  <i class="bi bi-trash3 me-1"></i> Remove from Wishlist
+                </button>
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="openForYouModal('{{ item.garment_name }}', '{{ item.category }}')">
+                  <i class="bi bi-bag-heart me-1"></i> For You
+                </button>
+              </div>
+            </div>
+
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+
+  </div>
+</section>
+
+<script>
+  function moveToCart(wishlistId, garmentId, category, btnEl) {
+    const sizeSelect = document.getElementById(`size-${wishlistId}`);
+    const selectedSize = sizeSelect.value;
+    
+    if (!selectedSize) {
+      alert("Please select a size before moving to cart.");
+      return;
+    }
+
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Moving...';
+    }
+
+    // Add to cart
+    fetch('/api/cart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        garment_id: garmentId,
+        selected_size: selectedSize,
+        category: category
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        // DO NOT remove from wishlist, just update cart count and show notification
+        if (typeof showToast !== 'undefined') {
+           showToast('Moved to Cart', 'success');
+        }
+        
+        const badge = document.getElementById('navCartBadge');
+        if (badge) badge.textContent = data.cart_count;
+
+        if (btnEl) {
+           btnEl.innerHTML = '<i class="bi bi-check2 me-1"></i> Moved to Cart';
+           btnEl.classList.remove('btn-accent');
+           btnEl.classList.add('btn-success');
+           setTimeout(() => {
+              btnEl.innerHTML = '<i class="bi bi-cart-plus me-1"></i> Move to Cart';
+              btnEl.classList.remove('btn-success');
+              btnEl.classList.add('btn-accent');
+              btnEl.disabled = false;
+           }, 3000);
+        }
+      } else {
+        if (typeof showToast !== 'undefined') {
+           showToast(data.error || "Failed to add to cart.", 'danger');
+        } else {
+           alert(data.error || "Failed to add to cart.");
+        }
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = '<i class="bi bi-cart-plus me-1"></i> Move to Cart';
+        }
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      if (typeof showToast !== 'undefined') {
+         showToast("An error occurred.", 'danger');
+      } else {
+         alert("An error occurred.");
+      }
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = '<i class="bi bi-cart-plus me-1"></i> Move to Cart';
+      }
+    });
+  }
+
+  function removeWishlistItem(wishlistId) {
+    if (!confirm("Are you sure you want to remove this item from your wishlist?")) return;
+
+    fetch(`/api/wishlist/${wishlistId}`, {
+      method: 'DELETE'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        const el = document.getElementById(`wishlist-item-${wishlistId}`);
+        if (el) el.remove();
+        if (document.querySelectorAll('[id^="wishlist-item-"]').length === 0) {
+           window.location.reload();
+        }
+      } else {
+        alert(data.error || "Failed to remove item.");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert("An error occurred.");
+    });
+  }
+
+  function openForYouModal(garmentName, category) {
+    const searchQuery = encodeURIComponent(`${category === 'women' ? 'Women' : 'Men'} ${garmentName}`);
+    document.getElementById('btnFlipkart').href = `https://www.flipkart.com/search?q=${searchQuery}`;
+    document.getElementById('btnMyntra').href = `https://www.myntra.com/${searchQuery}`;
+    document.getElementById('btnMeesho').href = `https://www.meesho.com/search?q=${searchQuery}`;
+    document.getElementById('forYouItemName').textContent = garmentName;
+    
+    const modal = new bootstrap.Modal(document.getElementById('forYouModal'));
+    modal.show();
+  }
+</script>
+
+<!-- For You Modal -->
+<div class="modal fade" id="forYouModal" tabindex="-1" aria-labelledby="forYouModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white" style="background: var(--card); border: 1px solid var(--line); border-radius: 1rem;">
+      <div class="modal-header border-bottom border-secondary" style="border-color: var(--line) !important;">
+        <h5 class="modal-title fw-bold" id="forYouModalLabel">
+          <i class="bi bi-shop text-accent me-2"></i>Find Similar Items
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <p class="text-secondary small mb-3">
+          Search for <strong class="text-white" id="forYouItemName">this item</strong> on official shopping platforms.
+        </p>
+        <div class="d-grid gap-3">
+          <a id="btnFlipkart" href="#" target="_blank" rel="noopener" class="btn btn-outline-warning py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Flipkart</div>
+              <div class="small text-warning opacity-75">Search similar products on Flipkart</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+          <a id="btnMyntra" href="#" target="_blank" rel="noopener" class="btn btn-outline-danger py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Myntra</div>
+              <div class="small text-danger opacity-75">Search similar products on Myntra</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+          <a id="btnMeesho" href="#" target="_blank" rel="noopener" class="btn btn-outline-info py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Meesho</div>
+              <div class="small text-info opacity-75">Search similar products on Meesho</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer border-top" style="border-color: var(--line) !important;">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

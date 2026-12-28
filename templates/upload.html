@@ -7,72 +7,136 @@
   <div class="container" style="max-width: 980px;">
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
       <div>
-        <h2 class="h3 mb-1">Try On With Your Photo</h2>
-        <div class="text-secondary small">Upload a clear, front-facing photo. JPG or PNG works best.</div>
+        <h2 class="h3 mb-1">Photo Virtual Try-On</h2>
+        <div class="text-secondary small">Upload your photo via drag & drop for accurate upper-body garment overlay.</div>
       </div>
-      <div class="small text-secondary">Tip: Better light = better alignment.</div>
+      <div class="small text-secondary">Tip: Front-facing pose & good lighting ensure the best fit.</div>
     </div>
 
-    <form method="POST" enctype="multipart/form-data" class="vf-card p-4">
-      <!-- Category & Garment -->
+    <!-- Garment & Photo Configuration Form -->
+    <form method="POST" enctype="multipart/form-data" class="vf-card p-4" id="tryonForm">
+      <input type="hidden" id="sample_photo" name="sample_photo" value="">
+
+      <!-- Category & Garment Selection -->
       <div class="row g-3">
-        <div class="col-12 col-md-5">
-          <label for="kind" class="form-label">Choose Category</label>
+        <div class="col-12 col-md-4">
+          <label for="kind" class="form-label fw-semibold">Choose Category</label>
           <select id="kind" name="kind" class="form-select bg-body-tertiary border-0">
-            <option value="men" {{ 'selected' if kind=='men' else '' }}>Men</option>
-            <option value="women" {{ 'selected' if kind=='women' else '' }}>Women</option>
+            <option value="men" {{ 'selected' if kind=='men' else '' }}>Men's Collection</option>
+            <option value="women" {{ 'selected' if kind=='women' else '' }}>Women's Collection</option>
           </select>
         </div>
 
-        <div class="col-12 col-md-7">
-          <label for="pid" class="form-label">Garment</label>
+        <div class="col-12 col-md-5">
+          <label for="pid" class="form-label fw-semibold">Select Garment</label>
           <select id="pid" name="pid" class="form-select bg-body-tertiary border-0">
             {% for p in catalogs[kind] %}
-              <option value="{{ p.id }}" {{ 'selected' if p.id==pid else '' }}>{{ p.name }}</option>
+              <option value="{{ p.id }}" {{ 'selected' if p.id==pid else '' }}>{{ p.name }} (₹{{ p.price }})</option>
             {% endfor %}
           </select>
-          <div class="form-text">Pick an item to overlay on your photo.</div>
+          <div class="form-text">Choose any wardrobe garment to overlay.</div>
+        </div>
+
+        <div class="col-12 col-md-3">
+          <label for="size" class="form-label fw-semibold">Fitting Size</label>
+          <select id="size" name="size" class="form-select bg-body-tertiary border-0">
+            {% for s in sizes %}
+              <option value="{{ loop.index0 }}" {{ 'selected' if loop.index0==selected_size_index else '' }}>Size {{ s }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Calibrated size scaling.</div>
         </div>
       </div>
 
-      <!-- Uploader -->
-      <div class="mt-4">
-        <label class="form-label">Your Photo</label>
+      <hr class="my-4" style="border-color: var(--line);">
+
+      <!-- Sample Photos for Virtual Try-On -->
+      <div class="mb-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <label class="form-label fw-semibold mb-0">
+            <i class="bi bi-person-bounding-box text-primary me-1"></i>
+            Sample Photos for Virtual Try-On
+          </label>
+          <span class="badge bg-secondary-subtle text-secondary border">Click any model to try instantly</span>
+        </div>
+        <div class="text-secondary small mb-3">
+          Choose one of the calibrated trained person models below, or upload your own photo further down.
+        </div>
+
+        <div class="row g-2 g-md-3" id="sampleCardsContainer">
+          {% for s in samples %}
+          <div class="col-6 col-sm-4 col-md-3 col-lg" style="min-width: 110px;">
+            <div class="sample-model-card card h-100 text-center p-2 border bg-body-tertiary"
+                 data-sample="{{ s.filename }}"
+                 data-gender="{{ s.gender }}"
+                 id="card-{{ s.filename.split('.')[0] }}"
+                 style="cursor: pointer; border-radius: 12px; transition: all 0.2s ease;">
+              <div class="position-relative overflow-hidden rounded-3 mb-2" style="aspect-ratio: 3/4; background: #111;">
+                <img src="{{ url_for('static', filename='samples/' + s.filename) }}"
+                     alt="{{ s.label }}"
+                     class="w-100 h-100 object-fit-cover">
+                <span class="badge position-absolute top-0 start-0 m-1 {{ 'bg-info' if s.gender=='men' else 'bg-danger-subtle text-danger' }}"
+                      style="font-size: 0.65rem;">
+                  {{ 'Men' if s.gender=='men' else 'Women' }}
+                </span>
+                <div class="selection-check position-absolute top-0 end-0 m-1 d-none">
+                  <span class="badge bg-success rounded-circle p-1"><i class="bi bi-check-lg text-white"></i></span>
+                </div>
+              </div>
+              <div class="fw-semibold small text-truncate" style="font-size: 0.8rem;">{{ s.label }}</div>
+              <div class="text-secondary" style="font-size: 0.7rem;">{{ s.filename }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center my-4">
+        <hr class="flex-grow-1" style="border-color: var(--line);">
+        <span class="px-3 text-secondary small fw-semibold text-uppercase" style="letter-spacing: 0.5px;">Or Upload Your Own Photo</span>
+        <hr class="flex-grow-1" style="border-color: var(--line);">
+      </div>
+
+      <!-- Custom Photo Upload Dropzone -->
+      <div>
+        <label class="form-label fw-semibold">Upload Person Photo</label>
         <div id="dropzone" class="border border-dashed rounded-4 p-4 text-center bg-body-tertiary"
-             style="border-color: var(--line); cursor: pointer;">
+             style="border-color: var(--line); cursor: pointer; transition: all 0.2s ease;">
           <input id="photo" name="photo" type="file" accept="image/png,image/jpeg" class="d-none">
           <div class="d-flex flex-column align-items-center gap-2">
-            <i class="bi bi-cloud-upload fs-1"></i>
-            <div class="fw-semibold">Drag & drop a photo here</div>
-            <div class="text-secondary small">or click to browse</div>
-            <div id="fileMeta" class="text-secondary small"></div>
-          </div>
-          <div class="mt-3 d-none" id="previewWrap">
-            <img id="previewImg" alt="Preview" class="vf-img" style="max-width: 360px; margin: 0 auto; display: block;">
+            <i class="bi bi-cloud-arrow-up-fill fs-1 text-primary mb-1"></i>
+            <div class="fw-semibold fs-5">Drag & drop your photograph here</div>
+            <div class="text-secondary small">or click here to browse files</div>
+            <div id="fileMeta" class="text-success small fw-semibold mt-2"></div>
+            <!-- Optional image preview once file chosen -->
+            <img id="uploadPreview" alt="Upload preview" class="rounded-3 shadow-sm mt-3 d-none" style="max-height: 260px; max-width: 100%; object-fit: contain;">
           </div>
         </div>
-        <div class="form-text">
-          Allowed: JPG/PNG • Recommended ≥ 720×960 • Max ~5 MB (large images may take longer to process).
+        <div class="form-text mt-2">
+          Accepted: JPG or PNG • Recommended: upright front-facing stance, plain background & good lighting.
         </div>
       </div>
 
-      <!-- Actions -->
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button class="btn btn-accent" type="submit">
-          <i class="bi bi-magic me-1"></i> Overlay & Preview
+      <!-- Action Buttons -->
+      <div class="d-flex flex-wrap gap-2 mt-4 pt-2 border-top" style="border-color: var(--line) !important;">
+        <button class="btn btn-accent px-4 py-2" type="submit" id="submitBtn">
+          <i class="bi bi-magic me-1"></i> Run Photo Try-On & Preview
         </button>
-        <a href="{{ url_for('home') }}" class="btn btn-outline-light">
+        <button type="button" class="btn btn-outline-secondary" id="clearSelectionBtn">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Selection
+        </button>
+        <a href="{{ url_for('home') }}" class="btn btn-outline-light ms-auto">
           <i class="bi bi-arrow-left-short me-1"></i> Back to Home
         </a>
       </div>
 
-      <!-- Flash messages -->
+      <!-- Flash feedback messages -->
       {% with messages = get_flashed_messages() %}
         {% if messages %}
           <div class="mt-4">
             {% for m in messages %}
               <div class="alert alert-warning mb-2" role="alert">
-                {{ m }}
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ m }}
               </div>
             {% endfor %}
           </div>
@@ -82,18 +146,19 @@
   </div>
 </section>
 
-<!-- Lightweight JS: category swap, drag/drop, preview -->
+<!-- Interactive Upload Script -->
 <script>
   (function () {
-    const kindSelect = document.getElementById('kind');
-    const pidSelect  = document.getElementById('pid');
-    const dropzone   = document.getElementById('dropzone');
-    const fileInput  = document.getElementById('photo');
-    const fileMeta   = document.getElementById('fileMeta');
-    const preview    = document.getElementById('previewImg');
-    const previewWrap= document.getElementById('previewWrap');
+    const kindSelect   = document.getElementById('kind');
+    const dropzone     = document.getElementById('dropzone');
+    const fileInput    = document.getElementById('photo');
+    const sampleInput  = document.getElementById('sample_photo');
+    const fileMeta     = document.getElementById('fileMeta');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const clearBtn     = document.getElementById('clearSelectionBtn');
+    const sampleCards  = document.querySelectorAll('.sample-model-card');
 
-    // If the user changes category, reload the page with ?kind=... to repopulate garments server-side.
+    // Category swap reload with preserved state
     kindSelect.addEventListener('change', () => {
       const newKind = kindSelect.value;
       const url = new URL(window.location.href);
@@ -101,17 +166,79 @@
       window.location.href = url.toString();
     });
 
+    // Sample cards click handler
+    sampleCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const sampleName = card.getAttribute('data-sample');
+        const isAlreadySelected = (sampleInput.value === sampleName);
+
+        // Deselect all cards
+        sampleCards.forEach(c => {
+          c.classList.remove('border-primary', 'shadow-sm', 'bg-primary-subtle');
+          const check = c.querySelector('.selection-check');
+          if (check) check.classList.add('d-none');
+        });
+
+        if (isAlreadySelected) {
+          // Toggle off
+          sampleInput.value = "";
+          fileMeta.textContent = "";
+          if (uploadPreview) {
+            uploadPreview.src = "";
+            uploadPreview.classList.add('d-none');
+          }
+        } else {
+          // Select this sample
+          sampleInput.value = sampleName;
+          card.classList.add('border-primary', 'shadow-sm', 'bg-primary-subtle');
+          const check = card.querySelector('.selection-check');
+          if (check) check.classList.remove('d-none');
+
+          // Clear custom file input if any
+          fileInput.value = "";
+          fileMeta.textContent = `Selected sample model: ${sampleName}`;
+
+          // Preview the sample
+          const imgEl = card.querySelector('img');
+          if (uploadPreview && imgEl) {
+            uploadPreview.src = imgEl.src;
+            uploadPreview.classList.remove('d-none');
+          }
+        }
+      });
+    });
+
+    function unselectSamples() {
+      sampleInput.value = "";
+      sampleCards.forEach(c => {
+        c.classList.remove('border-primary', 'shadow-sm', 'bg-primary-subtle');
+        const check = c.querySelector('.selection-check');
+        if (check) check.classList.add('d-none');
+      });
+    }
+
+    // Reset selection
+    clearBtn.addEventListener('click', () => {
+      fileInput.value = "";
+      unselectSamples();
+      fileMeta.textContent = "";
+      if (uploadPreview) {
+        uploadPreview.src = "";
+        uploadPreview.classList.add('d-none');
+      }
+    });
+
     // Click-to-open file dialog
     dropzone.addEventListener('click', () => fileInput.click());
 
-    // Drag & drop styling + load
-    ;['dragenter','dragover'].forEach(evt => {
+    // Drag & drop styling + file load
+    ['dragenter', 'dragover'].forEach(evt => {
       dropzone.addEventListener(evt, (e) => {
         e.preventDefault(); e.stopPropagation();
         dropzone.classList.add('border-primary');
       });
     });
-    ;['dragleave','drop'].forEach(evt => {
+    ['dragleave', 'drop'].forEach(evt => {
       dropzone.addEventListener(evt, (e) => {
         e.preventDefault(); e.stopPropagation();
         dropzone.classList.remove('border-primary');
@@ -121,29 +248,39 @@
     dropzone.addEventListener('drop', (e) => {
       const files = e.dataTransfer.files;
       if (files && files[0]) {
-        fileInput.files = files; // hand off to input for form submission
-        showPreview(files[0]);
+        fileInput.files = files;
+        handleUserUploadedFile(files[0]);
       }
     });
 
     fileInput.addEventListener('change', () => {
       if (fileInput.files && fileInput.files[0]) {
-        showPreview(fileInput.files[0]);
+        handleUserUploadedFile(fileInput.files[0]);
       }
     });
 
-    function showPreview(file) {
+    function handleUserUploadedFile(file) {
+      // Unselect any preselected sample card
+      unselectSamples();
+
       if (!/^image\/(png|jpeg)$/.test(file.type)) {
         fileMeta.textContent = 'Please choose a JPG or PNG image.';
-        previewWrap.classList.add('d-none');
+        if (uploadPreview) {
+          uploadPreview.src = "";
+          uploadPreview.classList.add('d-none');
+        }
         return;
       }
-      const mb = (file.size / (1024*1024)).toFixed(2);
-      fileMeta.textContent = `${file.name} • ${mb} MB`;
+
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      fileMeta.textContent = `Selected: ${file.name} (${mb} MB)`;
+
       const reader = new FileReader();
       reader.onload = (e) => {
-        preview.src = e.target.result;
-        previewWrap.classList.remove('d-none');
+        if (uploadPreview) {
+          uploadPreview.src = e.target.result;
+          uploadPreview.classList.remove('d-none');
+        }
       };
       reader.readAsDataURL(file);
     }

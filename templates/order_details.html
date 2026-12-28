@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set title = "Order Details" %}
+{% set active = "orders" %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 800px;">
+
+    <div class="mb-4">
+      <a href="{{ url_for('my_orders') }}" class="text-decoration-none text-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to My Orders
+      </a>
+    </div>
+
+    <div class="vf-card p-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom pb-3 mb-4" style="border-color: var(--line) !important;">
+        <div>
+          <h2 class="h4 fw-bold mb-1">Order #{{ order.order_id }}</h2>
+          <div class="text-secondary small">{{ order.created_at.strftime('%d %B %Y, %I:%M %p') if order.created_at else '' }}</div>
+        </div>
+        <div class="text-end">
+          {% if order.status == 'Cancelled' %}
+          <span class="badge bg-danger fs-6 px-3 py-2"><i class="bi bi-x-circle me-1"></i>{{ order.status }}</span>
+          {% else %}
+          <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-check-circle me-1"></i>{{ order.status }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <h5 class="h6 text-secondary mb-3">Order Items</h5>
+      <div class="d-flex flex-column gap-3 mb-4">
+        {% for item in order.items %}
+        <div class="d-flex align-items-center justify-content-between bg-black bg-opacity-25 rounded-3 p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div style="width: 64px; height: 64px;" class="bg-black bg-opacity-40 rounded-3 p-1 d-flex align-items-center justify-content-center">
+              {% if item.category == 'women' %}
+              <img src="{{ url_for('static', filename='women/' + item.garment_image) }}" class="img-fluid" style="max-height: 56px;">
+              {% else %}
+              <img src="{{ url_for('static', filename='shirts/' + item.garment_image) }}" class="img-fluid" style="max-height: 56px;">
+              {% endif %}
+            </div>
+            <div>
+              <div class="fw-bold">{{ item.garment_name }}</div>
+              <div class="text-secondary small">Size: {{ item.size }} | Qty: {{ item.quantity }}</div>
+            </div>
+          </div>
+          <div class="fw-bold text-accent">
+            ₹{{ "%.0f"|format(item.price) }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="border-top pt-3" style="border-color: var(--line) !important;">
+        <div class="d-flex justify-content-between mb-2 text-secondary">
+          <span>Subtotal</span>
+          <span>₹{{ "%.0f"|format(order.total_amount) }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2 text-secondary">
+          <span>Shipping</span>
+          <span>₹0</span>
+        </div>
+        <div class="d-flex justify-content-between fs-5 fw-bold mt-3">
+          <span>Total</span>
+          <span class="text-accent">₹{{ "%.0f"|format(order.total_amount) }}</span>
+        </div>
+      </div>
+      <div class="mt-4 border-top pt-3" style="border-color: var(--line) !important;">
+        <h5 class="h6 text-secondary mb-3">Delivery Information</h5>
+        <div class="text-white small p-3 bg-black bg-opacity-25 rounded-3">
+          <div class="mb-2">{{ order.delivery_address if order.delivery_address else 'No address provided' }}</div>
+          {% if order.phone_number %}
+          <div class="text-secondary"><i class="bi bi-telephone-fill me-2"></i>******{{ order.phone_number[-4:] if order.phone_number else 'XXXX' }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if order.status != 'Cancelled' %}
+      <div class="mt-4 text-end">
+         <button onclick="cancelOrder('{{ order.order_id }}')" class="btn btn-outline-danger">Cancel Order</button>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
+
+<script>
+function cancelOrder(orderId) {
+  if(!confirm("Are you sure you want to cancel this order?")) return;
+  
+  fetch(`/api/orders/${orderId}/cancel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.success) {
+      window.location.reload();
+    } else {
+      alert(data.error || "Failed to cancel order");
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    alert("An error occurred");
+  });
+}
+</script>
+{% endblock %}

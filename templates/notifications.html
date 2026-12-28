@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% set title = "Notifications" %}
+{% set active = "notifications" %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 800px;">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="h3 mb-0 fw-bold">
+        <i class="bi bi-bell text-primary me-2"></i>Notifications
+      </h2>
+    </div>
+
+    {% if not notifications or notifications|length == 0 %}
+    <div class="vf-card p-5 text-center my-4">
+      <div class="mb-3 text-secondary">
+        <i class="bi bi-bell-slash fs-1 opacity-75"></i>
+      </div>
+      <h3 class="h5 fw-bold">No notifications</h3>
+      <p class="text-secondary mb-0">
+        You're all caught up!
+      </p>
+    </div>
+    {% else %}
+    <div class="d-flex flex-column gap-3">
+      {% for notif in notifications %}
+      <div class="vf-card p-4">
+        <div class="d-flex align-items-start gap-3">
+          <div class="bg-{{ notif.type if notif.type in ['success','info','warning','danger'] else 'primary' }} bg-opacity-25 rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; flex-shrink: 0;">
+            {% if notif.type == 'success' %}
+            <i class="bi bi-check-lg text-success fs-4"></i>
+            {% elif notif.type == 'danger' %}
+            <i class="bi bi-exclamation-triangle text-danger fs-5"></i>
+            {% else %}
+            <i class="bi bi-info-circle text-info fs-4"></i>
+            {% endif %}
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <h5 class="h6 fw-bold mb-0 text-white">
+                {% if notif.type == 'ORDER_PLACED' or notif.type == 'success' %}
+                Order Placed
+                {% else %}
+                Notification
+                {% endif %}
+              </h5>
+              <span class="text-secondary small">{{ notif.created_at.strftime('%d %b %Y, %I:%M %p') if notif.created_at else '' }}</span>
+            </div>
+            <p class="text-secondary mb-2" style="font-size: 0.95rem;">
+              {{ notif.message }}
+            </p>
+            {% if notif.type == 'ORDER_PLACED' and notif.status == 'SIMULATED_SENT' %}
+            <div class="mt-2 mb-2 bg-black bg-opacity-50 p-2 rounded border border-primary small text-white">
+               <div class="text-primary fw-bold mb-1"><i class="bi bi-phone"></i> Demo Phone Notification</div>
+               <div>Notification generated for: ******{{ notif.phone_number[-4:] if notif.phone_number else 'XXXX' }}</div>
+            </div>
+            {% endif %}
+            {% if notif.order_id %}
+            <a href="{{ url_for('order_details', order_id=notif.order_id) }}" class="btn btn-outline-light btn-sm mt-1">View Order</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

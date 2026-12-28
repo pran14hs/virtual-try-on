@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+{% set title = "My Shopping Cart" %}
+{% set active = "cart" %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 1000px;">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+      <div>
+        <h2 class="h3 mb-1 fw-bold">
+          <i class="bi bi-cart3 text-primary me-2"></i>My Shopping Cart
+        </h2>
+        <div class="text-secondary small">
+          Review your virtual try-on selections or purchase similar items online.
+        </div>
+      </div>
+      <a href="{{ url_for('men') }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Continue Shopping
+      </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category if category != 'danger' else 'danger' }} alert-dismissible fade show mb-3"
+      role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div id="cartAlert" class="alert d-none mb-3" role="alert"></div>
+
+    {% if not cart_items or cart_items|length == 0 %}
+    <!-- Empty Cart State -->
+    <div class="vf-card p-5 text-center my-4">
+      <div class="mb-3 text-secondary">
+        <i class="bi bi-bag-x fs-1 opacity-75"></i>
+      </div>
+      <h3 class="h5 fw-bold">Your cart is currently empty</h3>
+      <p class="text-secondary mb-4">
+        Try on garments using our AR Live feature or Photo Upload, then click "Add to Cart"!
+      </p>
+      <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <a class="btn btn-accent" href="{{ url_for('men') }}">
+          <i class="bi bi-gender-male me-1"></i> Men's Collection
+        </a>
+        <a class="btn btn-outline-light" href="{{ url_for('women') }}">
+          <i class="bi bi-gender-female me-1"></i> Women's Collection
+        </a>
+        <a class="btn btn-outline-light" href="{{ url_for('upload_page') }}">
+          <i class="bi bi-cloud-upload me-1"></i> Photo Try-On
+        </a>
+      </div>
+    </div>
+    {% else %}
+
+    <div class="row g-4">
+      <!-- Cart Items List -->
+      <div class="col-12 col-lg-8">
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="selectAllCart" onchange="toggleSelectAll(this)" checked>
+          <label class="form-check-label text-white fw-bold" for="selectAllCart">
+            Select All Items
+          </label>
+        </div>
+        <div class="d-flex flex-column gap-3" id="cartItemsList">
+          {% for item in cart_items %}
+          <div class="vf-card p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3"
+            id="cart-item-{{ item.id }}">
+
+            <div class="d-flex align-items-center gap-3">
+              <input class="form-check-input cart-item-checkbox" type="checkbox" value="{{ item.id }}" 
+                data-price="{{ item.price }}" data-qty="{{ item.quantity }}" 
+                data-name="{{ item.garment_name }}" data-size="{{ item.selected_size }}" 
+                data-image="{{ 'women/' + item.garment_image if item.category == 'women' else 'shirts/' + item.garment_image }}"
+                onchange="updateOrderSummary()" checked style="transform: scale(1.2);">
+                
+              <div style="width: 84px; height: 84px; min-width: 84px;"
+                class="bg-black bg-opacity-40 rounded-3 p-1 d-flex align-items-center justify-content-center">
+                {% if item.category == 'women' %}
+                <img src="{{ url_for('static', filename='women/' + item.garment_image) }}" alt="{{ item.garment_name }}"
+                  class="img-fluid" style="max-height: 76px; object-fit: contain;">
+                {% else %}
+                <img src="{{ url_for('static', filename='shirts/' + item.garment_image) }}"
+                  alt="{{ item.garment_name }}" class="img-fluid" style="max-height: 76px; object-fit: contain;">
+                {% endif %}
+              </div>
+
+              <div>
+                <h5 class="h6 mb-1 fw-bold text-white">{{ item.garment_name }}</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="badge bg-secondary text-uppercase" style="font-size: 0.75rem;">Size: {{
+                    item.selected_size }}</span>
+                  <span class="badge bg-dark border border-secondary text-capitalize" style="font-size: 0.75rem;">{{
+                    item.category }}</span>
+                </div>
+                <div class="fw-semibold text-accent">₹{{ "%.0f"|format(item.price) }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-column align-items-end gap-2 justify-content-end w-100 w-sm-auto border-top border-sm-0 pt-2 pt-sm-0"
+              style="border-color: rgba(255,255,255,0.1) !important;">
+              <div class="d-flex align-items-center gap-2">
+                <!-- Quantity Selector -->
+                <div class="input-group input-group-sm" style="width: 100px;">
+                  <button class="btn btn-outline-secondary text-white" type="button" onclick="updateQuantity({{ item.id }}, -1)">-</button>
+                  <input type="text" class="form-control bg-dark text-white text-center border-secondary" id="qty-{{ item.id }}" value="{{ item.quantity }}" readonly>
+                  <button class="btn btn-outline-secondary text-white" type="button" onclick="updateQuantity({{ item.id }}, 1)">+</button>
+                </div>
+                
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeItem({{ item.id }})">
+                  <i class="bi bi-trash3 me-1"></i> Remove
+                </button>
+              </div>
+            </div>
+
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="col-12 col-lg-4">
+        <div class="vf-card p-4 position-sticky" style="top: 1rem;">
+          <h4 class="h5 fw-bold mb-3 border-bottom pb-2" style="border-color: var(--line) !important;">Order Summary
+          </h4>
+
+          <div class="d-flex justify-content-between mb-2 text-secondary">
+            <span>Selected Items</span>
+            <span class="fw-semibold text-white" id="summaryCount">0</span>
+          </div>
+
+          <div class="d-flex justify-content-between mb-3 text-secondary">
+            <span>Subtotal</span>
+            <span class="fw-bold text-accent fs-5" id="summaryTotal">₹0</span>
+          </div>
+
+          <div class="d-flex justify-content-between mb-3 text-secondary border-bottom pb-2" style="border-color: var(--line) !important;">
+            <span>Delivery</span>
+            <span class="fw-bold text-white fs-6">₹50</span>
+          </div>
+          
+          <div class="d-flex justify-content-between mb-4">
+            <span class="fw-bold text-white fs-5">Total</span>
+            <span class="fw-bold text-accent fs-4" id="summaryGrandTotal">₹0</span>
+          </div>
+
+          <button type="button" class="btn btn-accent w-100 py-2 fw-bold mb-3" onclick="buySelected()">
+            <i class="bi bi-cart-check-fill me-1"></i> Proceed to Checkout
+          </button>
+
+          <a href="{{ url_for('upload_page') }}" class="btn btn-outline-light w-100 py-2 fw-semibold mb-2">
+            <i class="bi bi-camera-video me-1"></i> Try Another Outfit
+          </a>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+
+  </div>
+</section>
+
+<!-- Order Confirmation Modal -->
+<div class="modal fade" id="orderConfirmModal" tabindex="-1" aria-labelledby="orderConfirmModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white"
+      style="background: var(--card); border: 1px solid var(--line); border-radius: 1rem;">
+      <div class="modal-header border-bottom border-secondary" style="border-color: var(--line) !important;">
+        <h5 class="modal-title fw-bold" id="orderConfirmModalLabel">
+          <i class="bi bi-bag-check text-accent me-2"></i>Order Confirmation
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <p class="text-secondary small mb-3">
+          You are about to place an order for the selected item.
+        </p>
+
+        <div class="d-flex flex-column gap-2 mb-3 bg-black bg-opacity-25 p-3 rounded-3" id="checkoutItemsContainer" style="max-height: 250px; overflow-y: auto;">
+           <!-- Dynamic items go here -->
+        </div>
+
+        <div class="d-flex justify-content-between mb-3 fs-5 border-top pt-2"
+          style="border-color: var(--line) !important;">
+          <span>Total Amount:</span>
+          <span class="fw-bold text-accent" id="checkoutTotal"></span>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label text-secondary small mb-2">Payment Method</label>
+          <div class="d-flex flex-column gap-2">
+            <div class="form-check">
+              <input class="form-check-input bg-dark border-secondary" type="radio" name="orderPaymentMethod"
+                id="orderPayCOD" value="COD" checked>
+              <label class="form-check-label small" for="orderPayCOD">
+                Cash on Delivery
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input bg-dark border-secondary" type="radio" name="orderPaymentMethod"
+                id="orderPayOnline" value="Online">
+              <label class="form-check-label small" for="orderPayOnline">
+                Online Payment
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label text-secondary small mb-0">Delivery Address</label>
+            <button type="button" class="btn btn-link btn-sm text-accent text-decoration-none p-0" onclick="toggleAddressEdit()">Edit Address</button>
+          </div>
+          
+          <!-- Address Display -->
+          <div id="addressDisplay" class="bg-dark border border-secondary rounded-2 p-2 text-white small">
+             <span id="displayFullName">John Doe</span><br>
+             <span id="displayHouse">Flat 101</span>, <span id="displayStreet">Main Street</span><br>
+             <span id="displayCity">Mumbai</span>, <span id="displayState">Maharashtra</span> - <span id="displayPin">400001</span><br>
+             Phone: <span id="displayPhone">9876543210</span>
+          </div>
+
+          <!-- Address Edit Form (Hidden) -->
+          <div id="addressEditForm" class="d-none bg-black bg-opacity-50 border border-secondary rounded-2 p-3 mt-2">
+            <div class="mb-2">
+              <input type="text" id="addrFullName" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Full Name">
+            </div>
+            <div class="mb-2">
+              <input type="text" id="addrHouse" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="House/Building">
+            </div>
+            <div class="mb-2">
+              <input type="text" id="addrStreet" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Street/Area">
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <input type="text" id="addrCity" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="City">
+              </div>
+              <div class="col-6">
+                <input type="text" id="addrState" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="State">
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <input type="text" id="addrPin" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Pincode">
+              </div>
+              <div class="col-6">
+                <input type="text" id="addrPhone" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Phone Number">
+              </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleAddressEdit(false)">Cancel</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="saveAddress()">Save Address</button>
+            </div>
+          </div>
+          
+          <input type="hidden" id="orderAddress" value="">
+        </div>
+
+      </div>
+      <div class="modal-footer border-top" style="border-color: var(--line) !important;">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm fw-semibold" id="confirmOrderBtn"
+          onclick="placeOrder()">Confirm Order</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Order Success Modal -->
+<div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-labelledby="orderSuccessModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white text-center p-4"
+      style="background: var(--card); border: 1px solid var(--line); border-radius: 1rem;">
+      <div class="mb-3">
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+      </div>
+      <h4 class="fw-bold mb-2">ORDER PLACED SUCCESSFULLY</h4>
+      <p class="text-secondary small mb-3">Your order has been placed.</p>
+
+      <div class="bg-black bg-opacity-25 rounded-3 p-3 mb-4 text-start">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-secondary">Order ID:</span>
+          <span class="fw-bold text-white" id="successOrderId"></span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-secondary">Total:</span>
+          <span class="fw-bold text-accent" id="successTotal"></span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-secondary">Status:</span>
+          <span class="badge bg-success">Order Placed</span>
+        </div>
+      </div>
+
+      <div class="bg-black bg-opacity-25 rounded-3 p-3 mb-4 text-start border border-primary">
+        <h6 class="text-primary fw-bold mb-2"><i class="bi bi-phone"></i> Demo Notification</h6>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-secondary">Sent to:</span>
+          <span class="fw-bold text-white" id="successPhone"></span>
+        </div>
+        <div class="small text-white mt-2 mb-1">Message:</div>
+        <div class="fst-italic text-secondary small">"Your order #<span id="successMsgOrderId"></span> has been placed successfully."</div>
+      </div>
+
+      <div>
+        <a href="{{ url_for('my_orders') }}" class="btn btn-accent w-100">View My Orders</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recommendation Modal -->
+<div class="modal fade" id="recModal" tabindex="-1" aria-labelledby="recModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-white"
+      style="background: var(--card); border: 1px solid var(--line); border-radius: 1rem;">
+      <div class="modal-header border-bottom border-secondary" style="border-color: var(--line) !important;">
+        <h5 class="modal-title fw-bold" id="recModalLabel">
+          <i class="bi bi-shop text-accent me-2"></i>Show Recommendations
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <p class="text-secondary small mb-3">
+          Search for <strong id="recItemName" class="text-white">Product</strong> on official shopping platforms.
+        </p>
+
+        <div class="d-grid gap-3">
+          <a id="recBtnFlipkart" href="#" target="_blank" rel="noopener"
+            class="btn btn-outline-warning py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Flipkart</div>
+              <div class="small text-warning opacity-75">Search similar products on Flipkart</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+          <a id="recBtnMyntra" href="#" target="_blank" rel="noopener"
+            class="btn btn-outline-danger py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Myntra</div>
+              <div class="small text-danger opacity-75">Search similar products on Myntra</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+          <a id="recBtnMeesho" href="#" target="_blank" rel="noopener"
+            class="btn btn-outline-info py-3 text-start d-flex align-items-center justify-content-between rounded-3 px-3">
+            <div>
+              <div class="fw-bold text-white fs-6">Meesho</div>
+              <div class="small text-info opacity-75">Search similar products on Meesho</div>
+            </div>
+            <i class="bi bi-box-arrow-up-right fs-5"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentCheckoutItemIds = [];
+
+  function updateOrderSummary() {
+    const checkboxes = document.querySelectorAll('.cart-item-checkbox:checked');
+    let totalItems = checkboxes.length;
+    let subtotal = 0;
+    
+    checkboxes.forEach(cb => {
+       const price = parseFloat(cb.dataset.price);
+       const qty = parseInt(cb.dataset.qty);
+       subtotal += (price * qty);
+    });
+    
+    document.getElementById('summaryCount').textContent = totalItems;
+    document.getElementById('summaryTotal').textContent = '₹' + subtotal.toFixed(0);
+    
+    let grandTotal = totalItems > 0 ? subtotal + 50 : 0;
+    document.getElementById('summaryGrandTotal').textContent = '₹' + grandTotal.toFixed(0);
+    
+    // Sync select all checkbox
+    const allCheckboxes = document.querySelectorAll('.cart-item-checkbox');
+    const selectAllCb = document.getElementById('selectAllCart');
+    if (selectAllCb) {
+       selectAllCb.checked = (checkboxes.length === allCheckboxes.length && allCheckboxes.length > 0);
+    }
+  }
+
+  function toggleSelectAll(selectAllCb) {
+    const checkboxes = document.querySelectorAll('.cart-item-checkbox');
+    checkboxes.forEach(cb => {
+       cb.checked = selectAllCb.checked;
+    });
+    updateOrderSummary();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateOrderSummary();
+  });
+
+  // Pre-fill address if saved
+  document.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('vto_full_address');
+    if (saved) {
+      try {
+        const addr = JSON.parse(saved);
+        populateAddressDisplay(addr);
+      } catch(e) {}
+    } else {
+      // Dummy default
+      populateAddressDisplay({
+        fullName: 'John Doe',
+        house: 'Flat 101',
+        street: 'Main Street',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pin: '400001',
+        phone: '9876543210'
+      });
+    }
+  });
+
+  function populateAddressDisplay(addr) {
+    document.getElementById('displayFullName').textContent = addr.fullName;
+    document.getElementById('displayHouse').textContent = addr.house;
+    document.getElementById('displayStreet').textContent = addr.street;
+    document.getElementById('displayCity').textContent = addr.city;
+    document.getElementById('displayState').textContent = addr.state;
+    document.getElementById('displayPin').textContent = addr.pin;
+    document.getElementById('displayPhone').textContent = addr.phone;
+    
+    // Set hidden input value for the backend
+    document.getElementById('orderAddress').value = 
+      `${addr.fullName}, ${addr.house}, ${addr.street}, ${addr.city}, ${addr.state} - ${addr.pin}. Ph: ${addr.phone}`;
+  }
+
+  function toggleAddressEdit(show = true) {
+    if (show) {
+      document.getElementById('addressDisplay').classList.add('d-none');
+      document.getElementById('addressEditForm').classList.remove('d-none');
+      
+      // Populate inputs
+      document.getElementById('addrFullName').value = document.getElementById('displayFullName').textContent;
+      document.getElementById('addrHouse').value = document.getElementById('displayHouse').textContent;
+      document.getElementById('addrStreet').value = document.getElementById('displayStreet').textContent;
+      document.getElementById('addrCity').value = document.getElementById('displayCity').textContent;
+      document.getElementById('addrState').value = document.getElementById('displayState').textContent;
+      document.getElementById('addrPin').value = document.getElementById('displayPin').textContent;
+      document.getElementById('addrPhone').value = document.getElementById('displayPhone').textContent;
+    } else {
+      document.getElementById('addressDisplay').classList.remove('d-none');
+      document.getElementById('addressEditForm').classList.add('d-none');
+    }
+  }
+
+  function saveAddress() {
+    const addr = {
+      fullName: document.getElementById('addrFullName').value,
+      house: document.getElementById('addrHouse').value,
+      street: document.getElementById('addrStreet').value,
+      city: document.getElementById('addrCity').value,
+      state: document.getElementById('addrState').value,
+      pin: document.getElementById('addrPin').value,
+      phone: document.getElementById('addrPhone').value
+    };
+    
+    if (!addr.fullName || !addr.house || !addr.street || !addr.city || !addr.state || !addr.pin || !addr.phone) {
+       alert("Please fill all address fields");
+       return;
+    }
+    
+    const phoneRegex = /^[0-9]{10}$/;
+    if (!phoneRegex.test(addr.phone)) {
+       alert("Please enter a valid 10-digit mobile number.");
+       return;
+    }
+    
+    localStorage.setItem('vto_full_address', JSON.stringify(addr));
+    populateAddressDisplay(addr);
+    toggleAddressEdit(false);
+  }
+
+  function openRecommendation(garmentName, category) {
+    document.getElementById('recItemName').textContent = garmentName;
+    const searchQuery = encodeURIComponent(`${category} ${garmentName}`);
+    document.getElementById('recBtnFlipkart').href = `https://www.flipkart.com/search?q=${searchQuery}`;
+    document.getElementById('recBtnMyntra').href = `https://www.myntra.com/${searchQuery}`;
+    document.getElementById('recBtnMeesho').href = `https://www.meesho.com/search?q=${searchQuery}`;
+    const modal = new bootstrap.Modal(document.getElementById('recModal'));
+    modal.show();
+  }
+
+  function removeItem(itemId) {
+    if (!confirm('Remove this item from your cart?')) return;
+
+    fetch(`/api/cart/${itemId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          const el = document.getElementById(`cart-item-${itemId}`);
+          if (el) el.remove();
+
+          // Update badge
+          const badge = document.getElementById('navCartBadge');
+          if (badge) badge.textContent = data.cart_count;
+
+          // Check if empty
+          const itemsList = document.getElementById('cartItemsList');
+          if (!itemsList || itemsList.children.length === 0) {
+            window.location.reload();
+          } else {
+            document.getElementById('summaryCount').textContent = data.cart_count;
+          }
+        } else {
+          alert(data.error || 'Failed to remove item');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('An error occurred while deleting item.');
+      });
+  }
+
+  function updateQuantity(itemId, delta) {
+    const qtyInput = document.getElementById(`qty-${itemId}`);
+    let currentQty = parseInt(qtyInput.value) || 1;
+    let newQty = currentQty + delta;
+    if (newQty < 1) newQty = 1;
+    
+    if (newQty === currentQty) return; // no change
+    
+    // Optimistic UI update
+    qtyInput.value = newQty;
+    
+    fetch(`/api/cart/${itemId}/quantity`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quantity: newQty })
+    })
+    .then(res => res.json())
+    .then(data => {
+       if (data.success) {
+           window.location.reload();
+       } else {
+           alert(data.error || 'Failed to update quantity');
+           qtyInput.value = currentQty; // revert
+       }
+    })
+    .catch(err => {
+       console.error(err);
+       qtyInput.value = currentQty; // revert
+    });
+  }
+
+  function buySelected() {
+    const checkboxes = document.querySelectorAll('.cart-item-checkbox:checked');
+    if (checkboxes.length === 0) {
+       alert("Please select at least one item to proceed.");
+       return;
+    }
+    
+    currentCheckoutItemIds = [];
+    let subtotal = 0;
+    const container = document.getElementById('checkoutItemsContainer');
+    container.innerHTML = '';
+    
+    checkboxes.forEach(cb => {
+       currentCheckoutItemIds.push(cb.value);
+       const price = parseFloat(cb.dataset.price);
+       const qty = parseInt(cb.dataset.qty);
+       const name = cb.dataset.name;
+       const size = cb.dataset.size;
+       const img = cb.dataset.image;
+       
+       subtotal += (price * qty);
+       
+       const itemHtml = `
+       <div class="d-flex align-items-center gap-3 border-bottom border-secondary pb-2 mb-2">
+           <img src="/static/${img}" alt="" style="width: 50px; height: 50px; object-fit: contain;">
+           <div>
+              <div class="fw-bold" style="font-size: 0.9rem;">${name}</div>
+              <div class="small text-secondary">Size: ${size} | Qty: ${qty} | ₹${price.toFixed(0)}</div>
+           </div>
+        </div>
+       `;
+       container.innerHTML += itemHtml;
+    });
+    
+    const total = subtotal + 50; // Add fixed delivery
+    document.getElementById('checkoutTotal').textContent = '₹' + total.toFixed(0);
+    
+    const modal = new bootstrap.Modal(document.getElementById('orderConfirmModal'));
+    modal.show();
+  }
+
+  function placeOrder() {
+    const btn = document.getElementById('confirmOrderBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Processing...';
+
+    const address = document.getElementById('orderAddress').value;
+    const phone = document.getElementById('displayPhone').textContent; // Send phone separately
+
+    if (currentCheckoutItemIds.length === 0) return;
+    
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: address, phone: phone, cart_item_ids: currentCheckoutItemIds })
+    })
+      .then(res => res.json())
+      .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = 'Confirm Order';
+
+        const confirmModalEl = document.getElementById('orderConfirmModal');
+        const confirmModal = bootstrap.Modal.getInstance(confirmModalEl);
+        if (confirmModal) confirmModal.hide();
+
+        if (data.success) {
+          document.getElementById('successOrderId').textContent = data.order_id;
+          document.getElementById('successMsgOrderId').textContent = data.order_id;
+          document.getElementById('successTotal').textContent = '₹' + data.total.toFixed(0);
+          
+          let maskedPhone = "******" + phone.slice(-4);
+          document.getElementById('successPhone').textContent = maskedPhone;
+
+          const successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+          successModal.show();
+
+          // When success modal closes, reload to reflect empty cart
+          document.getElementById('orderSuccessModal').addEventListener('hidden.bs.modal', function () {
+            window.location.reload();
+          });
+        } else {
+          alert(data.error || 'Failed to place order.');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('An error occurred while placing the order.');
+        btn.disabled = false;
+        btn.innerHTML = 'Confirm Order';
+      });
+  }
+</script>
+{% endblock %}

@@ -1,14 +1,62 @@
 {% extends "base.html" %}
-{% set title = "Preview" %}
+{% set title = "Virtual Try-On Result" %}
 {% set active = "upload" %}
 
 {% block content %}
-  <h2 style="max-width:1100px; margin:24px auto 0; padding:0 20px;">Preview</h2>
-  <div style="max-width:900px; margin:20px auto; padding:0 20px;">
-    <img src="{{ image_url }}" alt="Try-on result" style="width:100%; border-radius:16px;" />
-    <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
-      <a class="btn" href="{{ url_for('upload_page') }}">Try another</a>
-      <a class="btn" href="{{ image_url }}" download>Download</a>
+<section class="py-4">
+  <div class="container" style="max-width: 980px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h3 mb-1"><i class="bi bi-check2-circle text-success me-2"></i>Virtual Try-On Result</h2>
+        <div class="text-secondary small">Garment accurately scaled and aligned to shoulders and torso using MediaPipe pose detection.</div>
+      </div>
+      <a href="{{ url_for('upload_page', kind=kind, pid=pid) }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-arrow-left-short me-1"></i> Try Another Outfit
+      </a>
+    </div>
+
+    <div class="vf-card p-4">
+      <div class="row g-4 align-items-center">
+        <!-- Rendered Image -->
+        <div class="col-12 col-md-7 text-center">
+          <div class="bg-body-tertiary p-2 rounded-4 border position-relative overflow-hidden" style="border-color: var(--line) !important;">
+            <img src="{{ image_url }}" alt="Virtual Try-On Result" class="w-100 rounded-3 shadow" style="max-height: 580px; object-fit: contain;">
+          </div>
+        </div>
+
+        <!-- Product & Action Details -->
+        <div class="col-12 col-md-5">
+          <div class="p-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 mb-2">
+              <i class="bi bi-cpu me-1"></i> AI Computer Vision Overlay
+            </span>
+            <h3 class="h4 mb-1 text-light">{{ product.name if product else 'Selected Garment' }}</h3>
+            <div class="text-secondary small mb-3">Category: {{ kind|capitalize }} • Size: {{ size }}</div>
+
+            {% if product %}
+            <div class="d-flex align-items-baseline gap-2 mb-4">
+              <span class="h4 text-primary mb-0">₹{{ product.price }}</span>
+              <span class="badge bg-success-subtle text-success border border-success-subtle">In Stock</span>
+            </div>
+            {% endif %}
+
+            <div class="alert bg-body-tertiary border text-secondary small p-3 rounded-3 mb-4" style="border-color: var(--line) !important;">
+              <div class="fw-semibold text-light mb-1"><i class="bi bi-info-circle text-info me-1"></i> Alignment Details:</div>
+              Shoulder line, neck contour, and torso height were estimated from pose landmarks to position the garment naturally over the upper body.
+            </div>
+
+            <div class="d-grid gap-2">
+              <a class="btn btn-accent py-2 fw-semibold" href="{{ image_url }}" download="tryon_result.png">
+                <i class="bi bi-download me-1"></i> Download Result
+              </a>
+              <a class="btn btn-outline-secondary py-2" href="{{ url_for('upload_page', kind=kind, pid=pid) }}">
+                <i class="bi bi-arrow-repeat me-1"></i> Test Another Garment / Person
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
+</section>
 {% endblock %}

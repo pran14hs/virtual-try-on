@@ -1,141 +1,429 @@
 {% extends "base.html" %}
 
 {% block content %}
-
 <style>
+    body {
+        background: #090d16;
+        margin: 0;
+        padding: 0;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-body{
-    background:whitesmoke;
-    font-family:'Segoe UI',sans-serif;
-}
+    .auth-wrapper {
+        min-height: calc(100vh - 120px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        position: relative;
+        overflow: hidden;
+    }
 
+    /* Ambient background glows for tech-fashion atmosphere */
+    .auth-bg-blob-1 {
+        position: absolute;
+        top: 10%;
+        left: 20%;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%);
+        filter: blur(55px);
+        pointer-events: none;
+        z-index: 0;
+    }
 
-.login-box{
+    .auth-bg-blob-2 {
+        position: absolute;
+        bottom: 15%;
+        right: 20%;
+        width: 440px;
+        height: 440px;
+        background: radial-gradient(circle, rgba(6, 182, 212, 0.22) 0%, transparent 70%);
+        filter: blur(65px);
+        pointer-events: none;
+        z-index: 0;
+    }
 
-    width:450px;
-    background:linear-gradient(135deg,#1e283f,#2858c1);
-    
-    margin:80px auto;
-    padding:40px;
-    border-radius:20px;
-    box-shadow:0 15px 40px rgba(11, 89, 115, 0.15);
+    .auth-container {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 960px;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.18);
+        border-radius: 24px;
+        box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px -10px rgba(6, 182, 212, 0.2);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-}
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 
+    /* Left side fashion visual showcase */
+    .auth-showcase {
+        position: relative;
+        background: url('https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1200&auto=format&fit=crop') center center / cover no-repeat;
+        padding: 48px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #FFFFFF;
+    }
 
-.logo{
-    text-align:center;
-    font-size:65px;
-}
+    .auth-showcase::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(9, 13, 22, 0.5) 0%, rgba(9, 13, 22, 0.88) 100%);
+        z-index: 1;
+    }
 
+    .auth-showcase-content {
+        position: relative;
+        z-index: 2;
+    }
 
-.title{
+    .brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 6px 14px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #F8FAFC;
+    }
 
-    text-align:center;
-    font-size:30px;
-    font-weight:bold;
-    color:#cdd3e1;
+    .showcase-quote {
+        margin-top: auto;
+    }
 
-}
+    .showcase-quote h3 {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 600;
+        line-height: 1.3;
+        color: #FFFFFF;
+        margin-bottom: 12px;
+    }
 
+    .showcase-quote p {
+        color: #CBD5E1;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
 
-.form-control{
+    .feature-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
 
-    width:100%;
-    height:50px;
-    border-radius:12px;
-    margin-bottom:20px;
+    .feature-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 20px;
+        font-size: 0.78rem;
+        color: #E2E8F0;
+    }
 
-}
+    /* Right side form card */
+    .auth-form-side {
+        padding: 48px 44px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: rgba(17, 24, 39, 0.6);
+    }
 
+    .form-header {
+        margin-bottom: 28px;
+    }
 
-.login-btn{
+    .form-header .subheading {
+        color: #22D3EE;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
 
-    width:100%;
-    height:50px;
-    background:#436cc6;
-    color:white;
-    border:none;
-    border-radius:12px;
-    font-size:18px;
+    .form-header h2 {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #F8FAFC;
+        margin: 0 0 6px 0;
+    }
 
-}
+    .form-header p {
+        color: #94A3B8;
+        font-size: 0.92rem;
+        margin: 0;
+    }
 
+    /* Form inputs with refined states */
+    .form-group {
+        margin-bottom: 20px;
+    }
 
-.signup{
+    .form-group label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #CBD5E1;
+        margin-bottom: 8px;
+        letter-spacing: 0.3px;
+    }
 
-    text-align:center;
-    margin-top:20px;
+    .input-wrapper {
+        position: relative;
+    }
 
-}
+    .input-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748B;
+        font-size: 1.05rem;
+        transition: color 0.2s ease;
+    }
 
+    .form-control-custom {
+        width: 100%;
+        height: 50px;
+        padding: 0 16px 0 46px;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 12px;
+        color: #F8FAFC;
+        font-size: 0.92rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        outline: none;
+        transition: all 0.25s ease;
+    }
+
+    .form-control-custom::placeholder {
+        color: #64748B;
+    }
+
+    .form-control-custom:focus {
+        border-color: #22D3EE;
+        background: rgba(15, 23, 42, 0.95);
+        box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.25);
+    }
+
+    .form-control-custom:focus + .input-icon,
+    .input-wrapper:focus-within .input-icon {
+        color: #22D3EE;
+    }
+
+    /* Alerts */
+    .alert {
+        padding: 12px 16px;
+        border-radius: 12px;
+        margin-bottom: 22px;
+        font-size: 0.88rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid transparent;
+    }
+
+    .alert-danger, .alert.error {
+        background: rgba(225, 29, 72, 0.12);
+        border-color: rgba(225, 29, 72, 0.3);
+        color: #FDA4AF;
+    }
+
+    .alert-success {
+        background: rgba(6, 182, 212, 0.15);
+        border-color: rgba(6, 182, 212, 0.3);
+        color: #67E8F9;
+    }
+
+    /* Submit button */
+    .submit-btn {
+        width: 100%;
+        height: 50px;
+        background: linear-gradient(135deg, #06B6D4 0%, #2563EB 60%, #1D4ED8 100%);
+        border: none;
+        border-radius: 12px;
+        color: #FFFFFF;
+        font-size: 0.95rem;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        letter-spacing: 0.4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 8px 20px -4px rgba(6, 182, 212, 0.45);
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        margin-top: 6px;
+        margin-bottom: 22px;
+    }
+
+    .submit-btn:hover {
+        background: linear-gradient(135deg, #22D3EE 0%, #3B82F6 60%, #2563EB 100%);
+        box-shadow: 0 12px 24px -4px rgba(6, 182, 212, 0.6);
+        transform: translateY(-2px);
+    }
+
+    .submit-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Footer switch text */
+    .auth-switch {
+        text-align: center;
+        color: #94A3B8;
+        font-size: 0.9rem;
+    }
+
+    .auth-switch a {
+        color: #F8FAFC;
+        font-weight: 600;
+        text-decoration: none;
+        margin-left: 6px;
+        position: relative;
+        transition: color 0.2s ease;
+    }
+
+    .auth-switch a:hover {
+        color: #22D3EE;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 840px) {
+        .auth-container {
+            grid-template-columns: 1fr;
+            max-width: 480px;
+        }
+
+        .auth-showcase {
+            display: none;
+        }
+
+        .auth-form-side {
+            padding: 38px 28px;
+        }
+    }
 </style>
 
+<div class="auth-wrapper">
+    <div class="auth-bg-blob-1"></div>
+    <div class="auth-bg-blob-2"></div>
 
-<div class="login-box">
+    <div class="auth-container">
+        <!-- Left Showcase Side -->
+        <div class="auth-showcase">
+            <div class="auth-showcase-content">
+                <div class="brand-badge">
+                    <i class="bi bi-stars text-warning"></i>
+                    <span>AR Studio</span>
+                </div>
+            </div>
 
+            <div class="auth-showcase-content showcase-quote">
+                <h3>Try Before You Buy in Pure Real-Time.</h3>
+                <p>AI-driven posture &amp; garment fitting calibration designed to celebrate your unique silhouette.</p>
+                
+                <div class="feature-pills">
+                    <div class="feature-pill">
+                        <i class="bi bi-camera-video text-info"></i> Live Mirror
+                    </div>
+                    <div class="feature-pill">
+                        <i class="bi bi-shield-check text-success"></i> Private Fit
+                    </div>
+                    <div class="feature-pill">
+                        <i class="bi bi-lightning-charge text-warning"></i> Instant Preview
+                    </div>
+                </div>
+            </div>
+        </div>
 
-<div class="logo">
-👔
+        <!-- Right Form Side -->
+        <div class="auth-form-side">
+            <div class="form-header">
+                <div class="subheading">Welcome Back</div>
+                <h2>Login to Account</h2>
+                <p>Enter your details to jump back into your virtual wardrobe.</p>
+            </div>
+
+            <!-- Error / Warning Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Login Form -->
+            <form action="{{ url_for('login') }}" method="POST" autocomplete="on">
+                <!-- EMAIL -->
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="email" name="email" class="form-control-custom" placeholder="name@example.com"
+                            value="{{ prefill_email|default('', true) }}" autocomplete="username" required>
+                        <i class="bi bi-envelope input-icon"></i>
+                    </div>
+                </div>
+
+                <!-- PASSWORD -->
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" name="password" class="form-control-custom" placeholder="Enter your secret password"
+                            autocomplete="current-password" required>
+                        <i class="bi bi-lock input-icon"></i>
+                    </div>
+                </div>
+
+                <!-- SUBMIT BUTTON -->
+                <button type="submit" class="submit-btn">
+                    <span>Sign In to Wardrobe</span>
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            <!-- SIGNUP REDIRECT -->
+            <div class="auth-switch">
+                Don't have an account yet?
+                <a href="{{ url_for('signup') }}">Create Account</a>
+            </div>
+        </div>
+    </div>
 </div>
-
-
-<div class="title">
-Welcome Back
-</div>
-
-
-<br>
-
-
-<form action="/login" method="POST">
-
-
-<label>Email</label>
-
-<input
-type="email"
-name="email"
-class="form-control"
-placeholder="Enter your email"
-required>
-
-
-
-<label>Password</label>
-
-<input
-type="password"
-name="password"
-class="form-control"
-placeholder="Enter password"
-required>
-
-
-
-<button type="submit" class="login-btn">
-
-Login
-
-</button>
-
-
-</form>
-
-
-<div class="signup">
-
-New User?
-
-<a href="/signup">
-Create Account
-</a>
-
-
-</div>
-
-
-</div>
-
-
 {% endblock %}

@@ -15,54 +15,119 @@
 
       <!-- Optional: quick actions / filters (non-functional placeholders; wire up later if needed) -->
       <form class="d-flex gap-2" method="get" action="">
-        <input class="form-control bg-body-tertiary border-0" type="search" name="q" placeholder="Search shirts…" aria-label="Search">
-        <select class="form-select bg-body-tertiary border-0" name="sort">
-          <option value="">Sort</option>
-          <option value="name_asc">Name A–Z</option>
-          <option value="name_desc">Name Z–A</option>
-          <option value="id_asc">ID ↑</option>
-          <option value="id_desc">ID ↓</option>
+        <input class="form-control bg-body-tertiary border-0" type="search" name="q" placeholder="Search shirts…"
+          value="{{ request.args.get('q', '') }}" aria-label="Search">
+        <select class="form-select bg-body-tertiary border-0" name="sort" aria-label="Sort">
+          <option value="default" {% if request.args.get('sort') in ['default', '', None] %}selected{% endif %}>Default</option>
+          <option value="price_asc" {% if request.args.get('sort')=='price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if request.args.get('sort')=='price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="name_asc" {% if request.args.get('sort')=='name_asc' %}selected{% endif %}>Name: A to Z</option>
+          <option value="name_desc" {% if request.args.get('sort')=='name_desc' %}selected{% endif %}>Name: Z to A</option>
         </select>
         <button class="btn btn-accent" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
       </form>
     </div>
 
     {% if products|length == 0 %}
-      <!-- Empty state -->
-      <div class="vf-card p-5 text-center">
-        <div class="mb-2"><i class="bi bi-archive fs-1"></i></div>
-        <h3 class="h5">No items found</h3>
-        <p class="text-secondary mb-3">Try clearing filters or check back later.</p>
-        <a class="btn btn-outline-light" href="{{ url_for('home') }}"><i class="bi bi-house-door me-1"></i> Go Home</a>
-      </div>
+    <!-- Empty state -->
+    <div class="vf-card p-5 text-center">
+      <div class="mb-2"><i class="bi bi-archive fs-1"></i></div>
+      <h3 class="h5">No items found</h3>
+      <p class="text-secondary mb-3">Try clearing filters or check back later.</p>
+      <a class="btn btn-outline-light" href="{{ url_for('home') }}"><i class="bi bi-house-door me-1"></i> Go Home</a>
+    </div>
     {% else %}
-      <!-- Product grid -->
-      <div class="row g-4">
-        {% for p in products %}
-          <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-            <div class="vf-card h-100 p-3 d-flex flex-column">
-              <img class="vf-img" src="{{ url_for('static', filename='shirts/' + p.image) }}" alt="{{ p.name }}">
-              <div class="pt-3">
-                <div class="d-flex align-items-start justify-content-between gap-2">
-                  <div class="fw-semibold">{{ p.name }}</div>
-                  <span class="vf-tag text-nowrap">ID: {{ p.id }}</span>
-                </div>
-              </div>
-
-              <div class="mt-3 d-flex flex-wrap gap-2">
-                <a class="btn btn-accent flex-grow-1" href="{{ url_for('try_on_men', pid=p.id) }}">
-                  <i class="bi bi-camera-video me-1"></i> Live Try On
-                </a>
-                <a class="btn btn-outline-light flex-grow-1" href="{{ url_for('upload_page') }}?kind=men&pid={{ p.id }}">
-                  <i class="bi bi-cloud-upload me-1"></i> Photo Try On
-                </a>
-              </div>
+    <!-- Product grid -->
+    <div class="row g-4">
+      {% for p in products %}
+      <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+        <div class="vf-card h-100 p-3 d-flex flex-column">
+          <img class="vf-img" src="{{ url_for('static', filename='shirts/' + p.image) }}" alt="{{ p.name }}">
+          <div class="pt-3 flex-grow-1">
+            <div class="d-flex align-items-start justify-content-between gap-2">
+              <div class="fw-semibold text-white">{{ p.name }}</div>
+              <span class="badge bg-success fw-bold">₹{{ "%.0f"|format(p.price if p.price is defined else 799) }}</span>
             </div>
+            <div class="text-secondary small mt-1">ID: {{ p.id }}</div>
           </div>
-        {% endfor %}
+
+          <div class="mt-3 d-flex flex-column gap-2">
+            <div class="d-flex gap-2">
+              <a class="btn btn-accent flex-grow-1 btn-sm" href="{{ url_for('try_on_men', pid=p.id) }}">
+                <i class="bi bi-camera-video me-1"></i> Live Try On
+              </a>
+              <a class="btn btn-outline-light flex-grow-1 btn-sm"
+                href="{{ url_for('upload_page') }}?kind=men&pid={{ p.id }}">
+                <i class="bi bi-cloud-upload me-1"></i> Photo Try On
+              </a>
+            </div>
+            <button type="button" class="btn btn-outline-danger btn-sm w-100 mb-2"
+              onclick='addToWishlist({{ p.id }}, "men", {{ p.name|tojson }}, this)'>
+              ♡ Add to Wishlist
+            </button>
+            <button type="button" class="btn btn-success btn-sm w-100"
+              onclick='openBuyModal({{ p.id }}, "men", {{ p.name|tojson }})'>
+              <i class="bi bi-bag-check me-1"></i> Buy Online
+            </button>
+          </div>
+        </div>
       </div>
+      {% endfor %}
+    </div>
     {% endif %}
 
   </div>
 </section>
+
+<script>
+  function addToWishlist(garmentId, category, name, btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Adding...';
+    }
+
+    fetch('/api/wishlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        garment_id: garmentId,
+        category: category,
+        name: name
+      })
+    })
+      .then(res => {
+        if (res.status === 401) {
+          alert("Please log in to add items to your wishlist.");
+          window.location.href = "/login";
+          throw new Error("Unauthenticated");
+        }
+        return res.json();
+      })
+      .then(data => {
+        if (btnEl) {
+          btnEl.disabled = false;
+          if (data.success) {
+            showToast('Added to Wishlist', 'success');
+            btnEl.innerHTML = '♡ Added to Wishlist';
+            btnEl.classList.remove('btn-outline-danger');
+            btnEl.classList.add('btn-danger');
+            setTimeout(() => {
+              btnEl.innerHTML = '♡ Add to Wishlist';
+              btnEl.classList.remove('btn-danger');
+              btnEl.classList.add('btn-outline-danger');
+            }, 3000);
+          } else {
+            showToast(data.error || 'Could not add item to wishlist.', 'danger');
+            btnEl.innerHTML = '♡ Add to Wishlist';
+          }
+        }
+      })
+      .catch(err => {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = '♡ Add to Wishlist';
+        }
+      });
+  }
+</script>
 {% endblock %}
